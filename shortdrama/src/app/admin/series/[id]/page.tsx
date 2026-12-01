@@ -104,7 +104,7 @@ export default async function AdminSeriesEditPage({ params, searchParams }: Page
                     <Badge variant={e.is_published ? "default" : "outline"}>{e.is_published ? "Опубликована" : "Скрыта"}</Badge>
                     <span>{ACCESS_LABELS[e.access_type]}{e.access_type === "coins" ? ` · ${e.price}` : ""}</span>
                     <span>· {formatDuration(e.duration_seconds)}</span>
-                    <span className={e.source ? "" : "text-accent"}>· {e.source ? (e.source.kind === "storage" ? "видео загружено" : e.source.kind === "hls" ? "HLS" : "внешняя ссылка") : "нет видео"}</span>
+                    <span className={e.source ? "" : "text-accent-text"}>· {e.source ? (e.source.kind === "storage" ? "видео загружено" : e.source.kind === "hls" ? "HLS" : "внешняя ссылка") : "нет видео"}</span>
                     <span>· {e.views_count} просм.</span>
                   </div>
                 </div>

@@ -52,7 +52,7 @@ export function ActionButton({ action, children, confirm, variant = "secondary",
         {pending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : children}
       </Button>
       {error && (
-        <span role="alert" className="mt-1 text-xs text-accent">
+        <span role="alert" className="mt-1 text-xs text-accent-text">
           {error}
         </span>
       )}

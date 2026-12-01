@@ -101,7 +101,7 @@ export function ImageUpload({ bucket, folder, currentUrl, save, aspect, label }:
       />
       <p className="text-xs text-muted">JPG, PNG или WebP до 5 МБ{aspect === "poster" ? ", вертикальный 3:4" : ", 9:16"}.</p>
       {error && (
-        <p role="alert" className="text-xs text-accent">
+        <p role="alert" className="text-xs text-accent-text">
           {error}
         </p>
       )}

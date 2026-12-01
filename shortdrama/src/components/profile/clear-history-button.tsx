@@ -18,7 +18,7 @@ export function ClearHistoryButton() {
   }
   return (
     <div className="flex items-center gap-2">
-      {error && <span role="alert" className="text-xs text-accent">Ошибка</span>}
+      {error && <span role="alert" className="text-xs text-accent-text">Ошибка</span>}
       <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={pending}>
         Отмена
       </Button>

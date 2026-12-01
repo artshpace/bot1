@@ -25,7 +25,7 @@ export function BottomNav() {
                   active ? "text-foreground" : "text-muted hover:text-foreground",
                 )}
               >
-                <Icon className={cn("size-6", active && "text-accent")} strokeWidth={active ? 2.4 : 1.8} />
+                <Icon className={cn("size-6", active && "text-accent-text")} strokeWidth={active ? 2.4 : 1.8} />
                 {label}
               </Link>
             </li>

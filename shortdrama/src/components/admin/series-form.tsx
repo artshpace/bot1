@@ -94,7 +94,7 @@ export function SeriesForm({ action, genres, initial, submitLabel }: Props) {
                 )}
               >
                 {g.name}
-                {index === 0 && <span className="ml-1 text-xs text-accent">основной</span>}
+                {index === 0 && <span className="ml-1 text-xs text-accent-text">основной</span>}
               </button>
             );
           })}
@@ -102,7 +102,7 @@ export function SeriesForm({ action, genres, initial, submitLabel }: Props) {
         {selected.map((id) => (
           <input key={id} type="hidden" name="genreIds" value={id} />
         ))}
-        {state.fieldErrors?.genreIds && <p className="text-xs text-accent">{state.fieldErrors.genreIds}</p>}
+        {state.fieldErrors?.genreIds && <p className="text-xs text-accent-text">{state.fieldErrors.genreIds}</p>}
       </fieldset>
 
       <CheckboxField name="is_published" label="Опубликован" hint="Виден зрителям в каталоге" defaultChecked={initial?.is_published ?? false} />

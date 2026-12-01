@@ -14,7 +14,7 @@ export function FormMessage({ state, className }: { state: Pick<FormState, "stat
         className,
       )}
     >
-      {success ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />}
+      {success ? <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />}
       {state.message}
     </p>
   );

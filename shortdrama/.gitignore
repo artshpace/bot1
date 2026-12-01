@@ -46,3 +46,5 @@ next-env.d.ts
 /test-results
 /playwright-report
 /.next-e2e
+/.demo-media
+/tests/e2e/.media-demo

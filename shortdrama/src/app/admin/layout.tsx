@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         <div className="mx-auto max-w-6xl space-y-2 px-4 py-3">
           <div className="flex items-center justify-between">
             <Link href="/admin" className="font-extrabold">
-              Short<span className="text-accent">Drama</span> <span className="font-medium text-muted">· админка</span>
+              Short<span className="text-accent-text">Drama</span> <span className="font-medium text-muted">· админка</span>
             </Link>
             <Link href="/" className="flex items-center gap-1 text-sm text-muted hover:text-foreground">
               На сайт <ExternalLink className="size-3.5" aria-hidden />

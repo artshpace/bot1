@@ -16,7 +16,6 @@ export function EpisodeList({ episodes, currentId }: { episodes: EpisodeListItem
           <li key={episode.id}>
             <Link
               href={`/watch/${episode.id}`}
-              aria-label={`Серия ${episode.number}${episode.title ? `: ${episode.title}` : ""}. ${access.label}`}
               className={cn(
                 "flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-surface",
                 isCurrent && "bg-surface",
@@ -39,7 +38,7 @@ export function EpisodeList({ episodes, currentId }: { episodes: EpisodeListItem
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">
                   Серия {episode.number}
-                  {isCurrent && <span className="ml-2 text-xs font-medium text-accent">смотрите сейчас</span>}
+                  {isCurrent && <span className="ml-2 text-xs font-medium text-accent-text">смотрите сейчас</span>}
                 </p>
                 {episode.title && <p className="line-clamp-1 text-sm text-muted">{episode.title}</p>}
                 <p className="mt-0.5 text-xs text-muted">

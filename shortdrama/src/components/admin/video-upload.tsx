@@ -78,7 +78,7 @@ export function VideoUpload({ seriesId, episodeId, hasVideo }: Props) {
       />
       <p className="text-xs text-muted">MP4 (H.264/AAC, 9:16) рекомендуется для всех устройств. Длительность определится автоматически.</p>
       {message && (
-        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-xs text-emerald-400" : "text-xs text-accent"}>
+        <p role={message.ok ? "status" : "alert"} className={message.ok ? "text-xs text-emerald-400" : "text-xs text-accent-text"}>
           {message.text}
         </p>
       )}

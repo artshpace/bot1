@@ -76,7 +76,7 @@ export function SectionSettings({ id, title, itemLimit }: { id: string; title: s
         Сохранить
       </Button>
       {error && (
-        <p role="alert" className="w-full text-xs text-accent">
+        <p role="alert" className="w-full text-xs text-accent-text">
           {error}
         </p>
       )}
@@ -119,7 +119,7 @@ export function AddSectionItem({ sectionId, series }: { sectionId: string; serie
         Добавить
       </Button>
       {error && (
-        <p role="alert" className="w-full text-xs text-accent">
+        <p role="alert" className="w-full text-xs text-accent-text">
           {error}
         </p>
       )}

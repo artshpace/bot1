@@ -22,7 +22,7 @@ export function FavoriteButton({ seriesId, initialFavorite, isAuthenticated, ret
   const [error, setError] = useState<string | null>(null);
 
   const label = optimistic ? "Убрать из избранного" : "Добавить в избранное";
-  const icon = <Heart className={cn("size-5", optimistic && "fill-accent text-accent")} aria-hidden />;
+  const icon = <Heart className={cn("size-5", optimistic && "fill-accent text-accent-text")} aria-hidden />;
 
   if (!isAuthenticated) {
     return (
@@ -61,7 +61,7 @@ export function FavoriteButton({ seriesId, initialFavorite, isAuthenticated, ret
         {icon}
       </Button>
       {error && (
-        <p role="alert" className="absolute right-0 top-full mt-2 w-max text-xs text-accent">
+        <p role="alert" className="absolute right-0 top-full mt-2 w-max text-xs text-accent-text">
           {error}
         </p>
       )}

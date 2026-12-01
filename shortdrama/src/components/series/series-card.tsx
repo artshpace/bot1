@@ -27,7 +27,7 @@ export function SeriesCard({ series, sizes, priority, className }: Props) {
         </span>
       </div>
       <h3 className="mt-2 line-clamp-2 text-sm font-semibold leading-snug">{series.title}</h3>
-      {genre && <p className="text-xs text-accent">{genre}</p>}
+      {genre && <p className="text-xs text-accent-text">{genre}</p>}
       {series.description && <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted">{series.description}</p>}
     </Link>
   );

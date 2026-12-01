@@ -5,10 +5,12 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL, 
 
 * Архитектура и решения: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 * План и статус этапов: [docs/PLAN.md](docs/PLAN.md)
+* Безопасность: [docs/SECURITY.md](docs/SECURITY.md)
+* Критерии готовности и ручной чек-лист: [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md)
 
-> Текущий статус: **Этапы 1–5 завершены** — схема БД и безопасность, главная, каталог, поиск,
-> страница сериала, видеоплеер, регистрация/вход, профиль, избранное, история, админ-панель.
-> Далее — Этап 6 (демо-контент, PWA, финальная проверка, деплой).
+> Текущий статус: **MVP готов (этапы 1–6)** — каталог, плеер, аккаунты, избранное/история,
+> админ-панель, PWA, демо-контент. Осталось развернуть на Vercel + Supabase (раздел «Деплой»)
+> и пройти ручной чек-лист из [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md).
 
 ## Требования
 
@@ -110,6 +112,21 @@ npm run dev                  # http://localhost:3000
 **Пользователи**: поиск, блокировка (пользователь не может войти, его сессии перестают обновляться),
 назначение администраторов. Блокировка использует секретный ключ (`SUPABASE_SECRET_KEY`).
 
+## Демо-контент
+
+```bash
+npm run seed:demo -- --dry-run   # показать, что будет создано
+npm run seed:demo                # 5 сериалов × 6 серий (1–3 бесплатно, 4–6 закрыто)
+npm run seed:demo -- --reset     # удалить демо-сериалы (по slug) и создать заново
+```
+
+Скрипт берёт `NEXT_PUBLIC_SUPABASE_URL` и `SUPABASE_SECRET_KEY` из `.env.local`, при первом запуске
+генерирует видео 9:16 (по 75 с, `DEMO_EPISODE_SECONDS`) и постеры через **ffmpeg** в `.demo-media/`
+(это собственные абстрактные ролики — без лицензионных ограничений), загружает их в Storage и
+публикует сериалы. Повторный запуск ничего не дублирует. Демо-контент полностью заменяется через
+админку: удалите демо-сериалы (или `--reset` без повторного создания не предусмотрен — удаляйте в
+`/admin/series`) и добавьте свои.
+
 ## Скрипты
 
 | Команда | Что делает |
@@ -121,18 +138,29 @@ npm run dev                  # http://localhost:3000
 | `npm test` | юнит-тесты (vitest) |
 | `npm run test:db` | применяет миграции к временной БД и прогоняет SQL-тесты RLS. Подключение: `TEST_DATABASE_ADMIN_URL=postgres://postgres:pass@localhost:5432/postgres` (по умолчанию локальный сокет) |
 | `npm run check` | typecheck + lint + test + build |
+| `npm run seed:demo` | загрузка демо-контента в Supabase (см. «Демо-контент») |
 | `npm run media:demo -- <папка> [сек] [серий]` | генерирует легальные тестовые видео 9:16 и постеры (нужен ffmpeg) |
 | `npm run test:e2e` | e2e-тесты (Playwright) на подменённом API Supabase. Один раз подготовьте медиа: `npm run media:demo -- tests/e2e/.media 4 5`. Сборка идёт в `.next-e2e` |
 
 ## Деплой
 
-1. **Supabase**: проект настроен по разделу выше.
-2. **Vercel** → New Project → импорт репозитория:
+1. **Supabase Cloud**: создайте проект и выполните раздел «Настройка Supabase» (миграции, seed,
+   URL Configuration, SMTP). Создайте первого администратора.
+2. **Vercel** → Add New → Project → импорт репозитория:
    * **Root Directory: `shortdrama`** (в корне репозитория находится другой сайт);
-   * Framework: Next.js (определится автоматически);
-   * Environment Variables: все переменные из таблицы выше, `NEXT_PUBLIC_SITE_URL` = продакшен-адрес.
-3. После деплоя добавьте продакшен-адрес в Supabase → Authentication → URL Configuration.
-4. Проверьте `https://<домен>/api/health`.
+   * Framework Preset: Next.js (определится автоматически), Node.js 22;
+   * Environment Variables (Production и Preview): `NEXT_PUBLIC_SUPABASE_URL`,
+     `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (только сервер!),
+     `NEXT_PUBLIC_SITE_URL` = продакшен-адрес, при необходимости `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
+     Публичные переменные встраиваются при сборке — после их изменения нужен повторный деплой.
+3. После первого деплоя: добавьте адрес в Supabase → Authentication → URL Configuration
+   (`Site URL` и `Redirect URLs: https://<домен>/**`).
+4. Загрузите демо-контент локально: `npm run seed:demo` (с ключами продакшен-проекта в `.env.local`)
+   — или сразу свой контент через `/admin`.
+5. Проверьте `https://<домен>/api/health` и пройдите ручной чек-лист в `docs/ACCEPTANCE.md`.
+
+CI (GitHub Actions, `.github/workflows/shortdrama-ci.yml`): типы, линтер, юнит-тесты, сборка,
+миграции + SQL-тесты RLS на PostgreSQL 16, e2e (Playwright) на подменённом API Supabase.
 
 ## Изменение схемы БД
 

@@ -70,7 +70,8 @@ const state = { favorites: new Map(), progress: new Map() };
 
 // Admin-side content (separate from the static public catalogue above).
 const admin = { series: [], seriesGenres: [], episodes: [], sources: new Map(), uploads: new Map(), actions: [] };
-const isAdmin = (claims) => userById(claims.sub)?.[1].role === "admin";
+const isAdmin = (claims) => claims.service === true || userById(claims.sub)?.[1].role === "admin";
+const SERVICE_KEY = "sb_secret_e2e_e2e_e2e_e2e_e2e_e2e_e2e";
 const eqParam = (url, key) => (url.searchParams.get(key) ?? "").replace(/^eq\./, "") || null;
 let seq = 0;
 const newId = (prefix) => `${prefix}-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
@@ -107,15 +108,21 @@ async function adminRoutes(req, res, url, p, one, single) {
       return json(res, 201, single ? { id: row.id } : [{ id: row.id }]), true;
     }
     const id = eqParam(url, "id");
+    const slugFilter = eqParam(url, "slug");
     if (m === "PATCH") {
       Object.assign(admin.series.find((s) => s.id === id) ?? {}, await body(req));
       return res.writeHead(204).end(), true;
     }
     if (m === "DELETE") {
+      // Mirror ON DELETE CASCADE: series → episodes → episode_sources, series_genres.
       admin.series = admin.series.filter((s) => s.id !== id);
+      admin.episodes.filter((e) => e.series_id === id).forEach((e) => admin.sources.delete(e.id));
+      admin.episodes = admin.episodes.filter((e) => e.series_id !== id);
+      admin.seriesGenres = admin.seriesGenres.filter((g) => g.series_id !== id);
       return res.writeHead(204).end(), true;
     }
     if (id) return one(admin.series.find((s) => s.id === id) ?? null), true;
+    if (slugFilter) return one(admin.series.find((s) => s.slug === slugFilter) ?? null), true;
     return json(res, 200, admin.series), true;
   }
   if (p === "/rest/v1/series_genres") {
@@ -174,7 +181,7 @@ async function adminRoutes(req, res, url, p, one, single) {
     }
     return one(admin.sources.get(eid) ?? null), true;
   }
-  if (p.startsWith("/storage/v1/object/") && m === "POST" && !p.startsWith("/storage/v1/object/sign/")) {
+  if (p.startsWith("/storage/v1/object/") && m === "POST" && !p.startsWith("/storage/v1/object/sign/") && !p.startsWith("/storage/v1/object/list/")) {
     const key = p.replace("/storage/v1/object/", "");
     let size = 0;
     const chunks = [];
@@ -185,7 +192,18 @@ async function adminRoutes(req, res, url, p, one, single) {
     admin.uploads.set(decodeURIComponent(key), { size, type: req.headers["content-type"], data: Buffer.concat(chunks) });
     return json(res, 200, { Key: key }), true;
   }
+  if (p.startsWith("/storage/v1/object/list/") && m === "POST") {
+    const bucket = p.split("/").pop();
+    const { prefix } = await body(req);
+    const files = [...admin.uploads.keys()]
+      .filter((k) => k.startsWith(`${bucket}/${prefix}/`))
+      .map((k) => ({ name: k.slice(`${bucket}/${prefix}/`.length), id: k }));
+    return json(res, 200, files), true;
+  }
   if (p.startsWith("/storage/v1/object/") && m === "DELETE") {
+    const bucket = p.split("/").pop();
+    const { prefixes = [] } = await body(req);
+    for (const prefix of prefixes) admin.uploads.delete(`${bucket}/${prefix}`);
     return json(res, 200, []), true;
   }
   return false;
@@ -284,7 +302,7 @@ http
     }
 
     // ---- Per-user tables
-    const me = userFromRequest(req);
+    const me = userFromRequest(req) ?? ((req.headers.authorization ?? "") === `Bearer ${SERVICE_KEY}` ? { sub: "service", service: true } : null);
     if ((me && isAdmin(me)) || p.startsWith("/auth/v1/admin/")) {
       if (await adminRoutes(req, res, url, p, one, single)) return;
     }

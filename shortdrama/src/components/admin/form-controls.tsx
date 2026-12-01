@@ -14,7 +14,7 @@ export function TextareaField({ label, error, hint, className, ...props }: Base 
         {label}
       </label>
       <textarea id={id} aria-invalid={error ? true : undefined} className={cn(control, "min-h-28 py-2.5", error && "border-accent")} {...props} />
-      {error ? <p className="text-xs text-accent">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      {error ? <p className="text-xs text-accent-text">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -29,7 +29,7 @@ export function SelectField({ label, error, hint, className, children, ...props 
       <select id={id} aria-invalid={error ? true : undefined} className={cn(control, "h-11", error && "border-accent")} {...props}>
         {children}
       </select>
-      {error ? <p className="text-xs text-accent">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      {error ? <p className="text-xs text-accent-text">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }

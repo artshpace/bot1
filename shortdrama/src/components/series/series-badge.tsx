@@ -15,7 +15,7 @@ export function SeriesBadge({ series, className }: { series: SeriesCard; classNa
   if (badge === "popular") {
     return (
       <Badge variant="secondary" className={className}>
-        <Flame aria-hidden className="text-accent" /> Популярное
+        <Flame aria-hidden className="text-accent-text" /> Популярное
       </Badge>
     );
   }
