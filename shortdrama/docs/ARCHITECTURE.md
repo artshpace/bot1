@@ -101,7 +101,17 @@ shortdrama/
 5. Прогресс: `lib/player/client.ts` (`saveProgress`) — upsert в `watch_progress` (RLS) или localStorage.
    Чистая логика (позиция старта, завершённость, что делать по окончании) — `lib/player/logic.ts`.
 
-## 6. Технические риски
+## 6. Авторизация
+
+* Вход/регистрация — Server Actions (`lib/actions/auth.ts`) с zod-валидацией; ошибки Supabase
+  переводятся в фиксированные сообщения (`lib/auth-forms/errors.ts`), сырые тексты не показываются.
+* Сессия — cookie `@supabase/ssr`, обновляется в `proxy.ts`; личность проверяется `getClaims()`.
+* После входа `GuestProgressSync` (в шапке) переносит прогресс гостя из localStorage через
+  `importGuestProgressAction` — только записи новее серверных.
+* Аватары загружаются браузером напрямую в `avatars/<user-id>/…` (политики Storage), сервер
+  принимает только URL из этой папки.
+
+## 7. Технические риски
 
 | Риск | Митигация |
 |---|---|
@@ -115,3 +125,5 @@ shortdrama/
 | Новые таблицы в Supabase по умолчанию получают GRANT для `anon`/`authenticated`. | В каждой новой миграции: `enable row level security` + явные revoke/grant; тест на это в `supabase/tests`. |
 | shadcn CLI недоступен в окружении разработки (сеть). | Компоненты добавлены вручную в структуре shadcn (`components.json`); обновляются CLI на машине разработчика. |
 | Google OAuth требует настройки в Google Cloud и Supabase. | Кнопка показывается только если включена переменная `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`. |
+| Встроенный SMTP Supabase: лимит несколько писем в час. | Для пилота подключить собственный SMTP (README). |
+| Ссылка подтверждения PKCE работает только в исходном браузере. | Маршрут `/auth/confirm` (token_hash) + шаблоны писем из README. |

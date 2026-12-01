@@ -103,8 +103,9 @@ test("tap pauses and resumes; controls switch episodes", async ({ page }) => {
 
 test("guest progress is saved locally and offered on the series page", async ({ page }) => {
   await page.goto(`/watch/${EP(2)}`);
-  await expect.poll(async () => (await videoState(page)).time, { timeout: 15_000 }).toBeGreaterThan(1.5);
-  await page.getByTestId("tap-surface").click(); // pause → progress is persisted
+  await expect.poll(async () => (await videoState(page)).time, { timeout: 15_000 }).toBeGreaterThan(1.2);
+  // Pause right away (episodes are 4 s long); pausing persists progress.
+  await page.getByTestId("video").evaluate((v: HTMLVideoElement) => v.pause());
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("sd:progress:v1") ?? "{}"));
   expect(Object.values(stored)).toEqual([expect.objectContaining({ episodeId: EP(2), episodeNumber: 2 })]);
 

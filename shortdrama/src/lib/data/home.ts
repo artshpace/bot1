@@ -4,6 +4,7 @@ import { ROUTES } from "@/lib/routes";
 import { SERIES_CARD_SELECT, toSeriesCard } from "./mappers";
 import { getSeriesByIds, listSeries } from "./catalog";
 import { unwrap } from "./errors";
+import { getWatchHistory } from "./user";
 import type { ContinueWatchingItem, HomeSection, SeriesCard } from "./types";
 import type { Tables } from "@/types/database";
 
@@ -85,13 +86,6 @@ async function resolveSection(db: SupabaseServer, section: SectionRow, userId: s
 }
 
 async function getContinueWatching(db: SupabaseServer, limit: number): Promise<ContinueWatchingItem[]> {
-  const progress = unwrap(await db.rpc("get_continue_watching", { p_limit: limit }), "continueWatching");
-  const cards = await getSeriesByIds(progress.map((p) => p.series_id), db);
-  const byId = new Map(cards.map((card) => [card.id, card]));
-  return progress.flatMap((p) => {
-    const card = byId.get(p.series_id);
-    return card
-      ? [{ series: card, episodeId: p.episode_id, episodeNumber: p.episode_number, completionPercent: p.completion_percent }]
-      : [];
-  });
+  const history = await getWatchHistory(limit, db);
+  return history.map(({ series, episodeId, episodeNumber, completionPercent }) => ({ series, episodeId, episodeNumber, completionPercent }));
 }

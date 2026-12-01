@@ -6,8 +6,9 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL, 
 * Архитектура и решения: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 * План и статус этапов: [docs/PLAN.md](docs/PLAN.md)
 
-> Текущий статус: **Этапы 1–3 завершены** — схема БД и безопасность, главная, каталог, поиск,
-> страница сериала, видеоплеер. Далее — Этап 4 (регистрация, профиль, избранное, история).
+> Текущий статус: **Этапы 1–4 завершены** — схема БД и безопасность, главная, каталог, поиск,
+> страница сериала, видеоплеер, регистрация/вход, профиль, избранное, история.
+> Далее — Этап 5 (административная панель).
 
 ## Требования
 
@@ -31,19 +32,28 @@ npm run dev                  # http://localhost:3000
 1. Создайте проект на supabase.com (регион ближе к аудитории).
 2. Примените миграции **по порядку** — любым способом:
    * **SQL Editor** в панели Supabase: выполните по очереди файлы
-     `supabase/migrations/20261201000001_schema.sql` … `…000005_catalog_rpc.sql` (по порядку имён), затем `supabase/seed.sql`;
+     `supabase/migrations/20261201000001_schema.sql` … `…000006_avatars.sql` (все файлы по порядку имён), затем `supabase/seed.sql`;
    * или через `psql` со строкой подключения из Project Settings → Database → Connection string:
      ```bash
      for f in supabase/migrations/*.sql supabase/seed.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
      ```
 3. **Authentication → URL Configuration**: `Site URL` = адрес приложения
    (локально `http://localhost:3000`), в `Redirect URLs` добавьте `http://localhost:3000/**`
-   и продакшен-адрес `https://<ваш-домен>/**`.
+   и продакшен-адрес `https://<ваш-домен>/**` (нужны для `/auth/callback`).
 4. **Authentication → Providers → Email**: включён (по умолчанию). Подтверждение email
-   рекомендуется оставить включённым.
-5. *(Опционально)* **Google**: создайте OAuth Client в Google Cloud Console
+   рекомендуется оставить включённым. Если его выключить, пользователь входит сразу после регистрации.
+5. *(Рекомендуется)* **Authentication → Email Templates**: чтобы ссылки из писем работали, даже если
+   письмо открыто на другом устройстве или в другом браузере, замените ссылку в шаблонах:
+   * «Confirm signup»: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/profile`
+   * «Reset Password»: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/profile/settings`
+
+   Со стандартными шаблонами всё тоже работает, но только в том же браузере, где начали регистрацию.
+6. *(Опционально)* **Google**: создайте OAuth Client в Google Cloud Console
    (Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`), вставьте
-   Client ID/Secret в Authentication → Providers → Google.
+   Client ID/Secret в Authentication → Providers → Google и установите
+   `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=true`.
+7. **Почта**: встроенный SMTP Supabase отправляет лишь несколько писем в час и годится только для
+   теста. Для пилота подключите свой SMTP (Authentication → Emails → SMTP Settings).
 6. **Storage → Settings**: при необходимости увеличьте «Upload file size limit»
    (на Free-плане максимум 50 МБ — достаточно для серий 1–3 мин в 720p).
 
@@ -58,6 +68,7 @@ npm run dev                  # http://localhost:3000
 | `SUPABASE_SECRET_KEY` | API Keys → Secret key (`sb_secret_…`) или legacy `service_role` (можно в `SUPABASE_SERVICE_ROLE_KEY`) | **только сервер** |
 | `NEXT_PUBLIC_SITE_URL` | Адрес приложения, для ссылок в письмах | публичная |
 | `VIDEO_SIGNED_URL_TTL_SECONDS` | Время жизни ссылок на видео, по умолчанию 7200 | сервер |
+| `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED` | `true`, если провайдер Google включён в Supabase | публичная |
 
 Секретный ключ обходит RLS: никогда не добавляйте ему префикс `NEXT_PUBLIC_` и не коммитьте
 `.env.local` (файл в `.gitignore`).
