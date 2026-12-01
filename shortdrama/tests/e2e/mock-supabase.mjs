@@ -44,6 +44,7 @@ const calls = { record_episode_view: 0, complete_episode_view: 0, sign: 0, signu
 const USERS = {
   "viewer@example.com": { id: "55555555-5555-4555-8555-000000000001", password: "correct-password", username: "Анна", blocked: false },
   "blocked@example.com": { id: "55555555-5555-4555-8555-000000000002", password: "correct-password", username: "Блок", blocked: true },
+  "admin@example.com": { id: "55555555-5555-4555-8555-000000000003", password: "correct-password", username: "Админ", blocked: false, role: "admin" },
 };
 const userById = (id) => Object.entries(USERS).find(([, u]) => u.id === id);
 const b64url = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64url");
@@ -66,6 +67,129 @@ const authUser = (id, email) => ({ id, email, aud: "authenticated", role: "authe
 
 // Per-user state for favourites and progress.
 const state = { favorites: new Map(), progress: new Map() };
+
+// Admin-side content (separate from the static public catalogue above).
+const admin = { series: [], seriesGenres: [], episodes: [], sources: new Map(), uploads: new Map(), actions: [] };
+const isAdmin = (claims) => userById(claims.sub)?.[1].role === "admin";
+const eqParam = (url, key) => (url.searchParams.get(key) ?? "").replace(/^eq\./, "") || null;
+let seq = 0;
+const newId = (prefix) => `${prefix}-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
+
+async function adminRoutes(req, res, url, p, one, single) {
+  const m = req.method;
+  if (p === "/rest/v1/rpc/admin_dashboard_stats") {
+    return json(res, 200, {
+      users_total: 3, users_last_7d: 1, views_total: 120, views_last_7d: 30, completed_views: 60,
+      series_total: admin.series.length, series_published: admin.series.filter((s) => s.is_published).length, episodes_total: admin.episodes.length,
+      top_series: [{ id: SERIES_ID, title: "Невеста миллиардера", views_count: 100 }],
+      top_episodes: [{ id: episodes[0].id, episode_number: 1, views_count: 50, series_id: SERIES_ID, series_title: "Невеста миллиардера", completed_views: 30 }],
+    }), true;
+  }
+  if (p === "/rest/v1/rpc/admin_list_users") {
+    const rows = Object.entries(USERS).map(([email, u]) => ({
+      id: u.id, email, username: u.username, avatar_url: null, role: u.role ?? "user", is_blocked: u.blocked,
+      created_at: "2026-01-01T00:00:00Z", episodes_watched: 2, total_count: Object.keys(USERS).length,
+    }));
+    return json(res, 200, rows), true;
+  }
+  if (p === "/rest/v1/rpc/admin_set_user_blocked" || p === "/rest/v1/rpc/admin_set_user_role" || p.startsWith("/rest/v1/rpc/admin_reorder")) {
+    admin.actions.push({ rpc: p.split("/").pop(), body: await body(req) });
+    return res.writeHead(204).end(), true;
+  }
+  if (p.startsWith("/auth/v1/admin/users/") && m === "PUT") {
+    admin.actions.push({ authAdmin: p.split("/").pop(), body: await body(req) });
+    return json(res, 200, authUser(p.split("/").pop(), "x@example.com")), true;
+  }
+  if (p === "/rest/v1/series") {
+    if (m === "POST") {
+      const row = { id: newId("66666666"), sort_order: 0, views_count: 0, episodes_count: 0, poster_url: null, published_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...(await body(req)) };
+      admin.series.unshift(row);
+      return json(res, 201, single ? { id: row.id } : [{ id: row.id }]), true;
+    }
+    const id = eqParam(url, "id");
+    if (m === "PATCH") {
+      Object.assign(admin.series.find((s) => s.id === id) ?? {}, await body(req));
+      return res.writeHead(204).end(), true;
+    }
+    if (m === "DELETE") {
+      admin.series = admin.series.filter((s) => s.id !== id);
+      return res.writeHead(204).end(), true;
+    }
+    if (id) return one(admin.series.find((s) => s.id === id) ?? null), true;
+    return json(res, 200, admin.series), true;
+  }
+  if (p === "/rest/v1/series_genres") {
+    const sid = eqParam(url, "series_id");
+    if (m === "POST") {
+      const rows = [].concat(await body(req));
+      admin.seriesGenres.push(...rows);
+      return res.writeHead(201).end(), true;
+    }
+    if (m === "DELETE") {
+      admin.seriesGenres = admin.seriesGenres.filter((r) => r.series_id !== sid);
+      return res.writeHead(204).end(), true;
+    }
+    return json(res, 200, admin.seriesGenres.filter((r) => r.series_id === sid)), true;
+  }
+  if (p === "/rest/v1/episodes") {
+    const id = eqParam(url, "id");
+    const sid = eqParam(url, "series_id");
+    if (m === "POST") {
+      const row = { id: newId("77777777"), views_count: 0, thumbnail_url: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...(await body(req)) };
+      admin.episodes.push(row);
+      return json(res, 201, single ? { id: row.id } : [{ id: row.id }]), true;
+    }
+    if (m === "PATCH") {
+      Object.assign(admin.episodes.find((e) => e.id === id) ?? {}, await body(req));
+      return res.writeHead(204).end(), true;
+    }
+    if (m === "DELETE") {
+      admin.episodes = admin.episodes.filter((e) => e.id !== id);
+      return res.writeHead(204).end(), true;
+    }
+    if (id) {
+      const e = admin.episodes.find((x) => x.id === id);
+      if (!e) return false; // fall through to the public catalogue
+      const s = admin.series.find((x) => x.id === e.series_id);
+      return one({ ...e, series: s ? { id: s.id, title: s.title } : null }), true;
+    }
+    const list = admin.episodes
+      .filter((e) => !sid || e.series_id === sid)
+      .sort((a, b) => a.episode_number - b.episode_number)
+      .map((e) => ({ ...e, episode_sources: admin.sources.get(e.id) ?? null }));
+    if (!sid && (url.searchParams.get("select") ?? "").includes("episode_number") && !url.searchParams.get("order")) return false;
+    if (single || url.searchParams.get("limit")) return one([...list].reverse()[0] ?? null), true;
+    return json(res, 200, list), true;
+  }
+  if (p === "/rest/v1/episode_sources") {
+    const eid = eqParam(url, "episode_id");
+    if (m === "POST") {
+      const row = await body(req);
+      admin.sources.set(row.episode_id, row);
+      return res.writeHead(201).end(), true;
+    }
+    if (m === "DELETE") {
+      admin.sources.delete(eid);
+      return res.writeHead(204).end(), true;
+    }
+    return one(admin.sources.get(eid) ?? null), true;
+  }
+  if (p.startsWith("/storage/v1/object/") && m === "POST" && !p.startsWith("/storage/v1/object/sign/")) {
+    const key = p.replace("/storage/v1/object/", "");
+    let size = 0;
+    const chunks = [];
+    for await (const c of req) {
+      size += c.length;
+      chunks.push(c);
+    }
+    admin.uploads.set(decodeURIComponent(key), { size, type: req.headers["content-type"], data: Buffer.concat(chunks) });
+    return json(res, 200, { Key: key }), true;
+  }
+  if (p.startsWith("/storage/v1/object/") && m === "DELETE") {
+    return json(res, 200, []), true;
+  }
+  return false;
+}
 const listOf = (map, uid) => (map.has(uid) ? map.get(uid) : map.set(uid, []).get(uid));
 
 function json(res, status, body, headers = {}) {
@@ -107,13 +231,27 @@ http
     const one = (row) => (single ? (row ? json(res, 200, row) : json(res, 406, { code: "PGRST116", message: "0 rows" })) : json(res, 200, row ? [row] : []));
 
     if (p === "/__calls") return json(res, 200, calls);
+    if (p === "/__admin") {
+      return json(res, 200, {
+        series: admin.series, episodes: admin.episodes, seriesGenres: admin.seriesGenres,
+        sources: Object.fromEntries(admin.sources), uploads: Object.fromEntries([...admin.uploads].map(([k, v]) => [k, { size: v.size, type: v.type }])), actions: admin.actions,
+      });
+    }
     if (p === "/__reset") {
       Object.keys(calls).forEach((k) => (calls[k] = 0));
       state.favorites.clear();
       state.progress.clear();
+      Object.assign(admin, { series: [], seriesGenres: [], episodes: [], sources: new Map(), uploads: new Map(), actions: [] });
       return json(res, 200, calls);
     }
 
+    if (p.startsWith("/storage/v1/object/public/")) {
+      const uploaded = admin.uploads.get(decodeURIComponent(p.replace("/storage/v1/object/public/", "")));
+      if (uploaded) {
+        res.writeHead(200, { "content-type": uploaded.type });
+        return res.end(uploaded.data);
+      }
+    }
     if (p.startsWith("/storage/v1/object/public/posters/")) return serveFile(req, res, path.join(MEDIA, "posters", path.basename(p)), "image/jpeg");
     if (p.startsWith("/storage/v1/object/sign/videos/") && req.method === "POST") {
       calls.sign++;
@@ -147,9 +285,12 @@ http
 
     // ---- Per-user tables
     const me = userFromRequest(req);
+    if ((me && isAdmin(me)) || p.startsWith("/auth/v1/admin/")) {
+      if (await adminRoutes(req, res, url, p, one, single)) return;
+    }
     if (p === "/rest/v1/profiles") {
       const entry = me && userById(me.sub);
-      const profile = entry && { id: me.sub, email: entry[0], username: entry[1].username, avatar_url: null, role: "user", is_blocked: entry[1].blocked, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
+      const profile = entry && { id: me.sub, email: entry[0], username: entry[1].username, avatar_url: null, role: entry[1].role ?? "user", is_blocked: entry[1].blocked, created_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" };
       return one(profile ?? null);
     }
     if (p === "/rest/v1/user_wallets") return one(me ? { balance: 0 } : null);
@@ -195,7 +336,7 @@ http
       })));
     }
 
-    if (p === "/rest/v1/genres") return json(res, 200, [genre]);
+    if (p === "/rest/v1/genres") return json(res, 200, [genre, { id: "11111111-1111-4111-8111-111111111112", name: "Мистика", slug: "mystic", sort_order: 6 }]);
     if (p === "/rest/v1/home_sections") return json(res, 200, [{ id: "h1", title: "Популярное", kind: "popular", genre_id: null, item_limit: 12, genres: null }]);
     if (p === "/rest/v1/series") {
       const slug = url.searchParams.get("slug");
