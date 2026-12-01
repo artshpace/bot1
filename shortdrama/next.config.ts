@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   // Supabase session cookie, and classic dynamic rendering keeps the MVP simple.
   // Revisit once the product stabilises (see docs/ARCHITECTURE.md).
   poweredByHeader: false,
+  // Separate build output for e2e runs against the mocked API (see tests/e2e).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   images: {
     remotePatterns: supabaseUrl
       ? [

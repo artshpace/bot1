@@ -6,8 +6,8 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL, 
 * Архитектура и решения: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 * План и статус этапов: [docs/PLAN.md](docs/PLAN.md)
 
-> Текущий статус: **Этапы 1–2 завершены** — схема БД и безопасность, главная, каталог, поиск,
-> страница сериала. Далее — Этап 3 (видеоплеер).
+> Текущий статус: **Этапы 1–3 завершены** — схема БД и безопасность, главная, каталог, поиск,
+> страница сериала, видеоплеер. Далее — Этап 4 (регистрация, профиль, избранное, история).
 
 ## Требования
 
@@ -97,6 +97,8 @@ npm run dev                  # http://localhost:3000
 | `npm test` | юнит-тесты (vitest) |
 | `npm run test:db` | применяет миграции к временной БД и прогоняет SQL-тесты RLS. Подключение: `TEST_DATABASE_ADMIN_URL=postgres://postgres:pass@localhost:5432/postgres` (по умолчанию локальный сокет) |
 | `npm run check` | typecheck + lint + test + build |
+| `npm run media:demo -- <папка> [сек] [серий]` | генерирует легальные тестовые видео 9:16 и постеры (нужен ffmpeg) |
+| `npm run test:e2e` | e2e-тесты (Playwright) на подменённом API Supabase. Один раз подготовьте медиа: `npm run media:demo -- tests/e2e/.media 4 5`. Сборка идёт в `.next-e2e` |
 
 ## Деплой
 
