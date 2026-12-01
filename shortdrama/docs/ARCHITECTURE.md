@@ -48,6 +48,11 @@ shortdrama/
 └─ scripts/test-db.sh
 ```
 
+Чтение данных: `lib/data/catalog.ts`, `home.ts`, `series.ts` (server-only) возвращают доменные
+типы из `lib/data/types.ts`; преобразование строк БД — чистые функции в `lib/data/mappers.ts`
+(покрыты тестами). Каждый блок главной — один запрос, все выполняются параллельно; карточки
+получают жанры одним запросом с embedding (без N+1).
+
 Слои: **UI-компоненты** не обращаются к Supabase напрямую — только через `lib/data/*`
 (чтение) и `lib/actions/*` (запись). Клиентские компоненты используют браузерный клиент
 только там, где это оправдано (сохранение прогресса плеера, избранное).
@@ -94,4 +99,5 @@ shortdrama/
 | Накрутка просмотров анонимами. | Для MVP допустимо; далее — rate limit по IP на route handler. |
 | Расхождение `types/database.ts` со схемой. | Регенерация `supabase gen types` после изменений схемы; SQL-тесты в CI. |
 | Новые таблицы в Supabase по умолчанию получают GRANT для `anon`/`authenticated`. | В каждой новой миграции: `enable row level security` + явные revoke/grant; тест на это в `supabase/tests`. |
+| shadcn CLI недоступен в окружении разработки (сеть). | Компоненты добавлены вручную в структуре shadcn (`components.json`); обновляются CLI на машине разработчика. |
 | Google OAuth требует настройки в Google Cloud и Supabase. | Кнопка показывается только если включена переменная `NEXT_PUBLIC_AUTH_GOOGLE_ENABLED`. |

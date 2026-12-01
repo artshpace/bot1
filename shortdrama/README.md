@@ -6,8 +6,8 @@ Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (PostgreSQL, 
 * Архитектура и решения: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 * План и статус этапов: [docs/PLAN.md](docs/PLAN.md)
 
-> Текущий статус: **Этап 1 (фундамент) завершён** — схема БД, безопасность, подключение
-> Supabase, авторизация на уровне сервера. Интерфейс — Этап 2.
+> Текущий статус: **Этапы 1–2 завершены** — схема БД и безопасность, главная, каталог, поиск,
+> страница сериала. Далее — Этап 3 (видеоплеер).
 
 ## Требования
 
@@ -31,7 +31,7 @@ npm run dev                  # http://localhost:3000
 1. Создайте проект на supabase.com (регион ближе к аудитории).
 2. Примените миграции **по порядку** — любым способом:
    * **SQL Editor** в панели Supabase: выполните по очереди файлы
-     `supabase/migrations/20261201000001_schema.sql` … `…000004_storage.sql`, затем `supabase/seed.sql`;
+     `supabase/migrations/20261201000001_schema.sql` … `…000005_catalog_rpc.sql` (по порядку имён), затем `supabase/seed.sql`;
    * или через `psql` со строкой подключения из Project Settings → Database → Connection string:
      ```bash
      for f in supabase/migrations/*.sql supabase/seed.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done

@@ -1,13 +1,15 @@
 import type { NextConfig } from "next";
 
 // Allow next/image to optimise images served from the Supabase project.
-const supabaseHost = (() => {
+const supabaseUrl = (() => {
   try {
-    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : null;
+    return process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
   } catch {
     return null;
   }
 })();
+// Local Supabase (`supabase start`) serves storage from 127.0.0.1.
+const isLocalSupabase = supabaseUrl !== null && ["localhost", "127.0.0.1"].includes(supabaseUrl.hostname);
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -22,9 +24,18 @@ const nextConfig: NextConfig = {
   // Revisit once the product stabilises (see docs/ARCHITECTURE.md).
   poweredByHeader: false,
   images: {
-    remotePatterns: supabaseHost
-      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
+    remotePatterns: supabaseUrl
+      ? [
+          {
+            protocol: supabaseUrl.protocol === "http:" ? "http" : "https",
+            hostname: supabaseUrl.hostname,
+            port: supabaseUrl.port,
+            pathname: "/storage/v1/object/public/**",
+          },
+        ]
       : [],
+    qualities: [75],
+    dangerouslyAllowLocalIP: isLocalSupabase,
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

@@ -460,6 +460,10 @@ export type Database = {
           updated_at: Timestamp;
         }[];
       };
+      get_trending_series_ids: {
+        Args: { p_days?: number; p_limit?: number };
+        Returns: { series_id: string; recent_views: number }[];
+      };
       admin_list_users: {
         Args: { p_search?: string | null; p_limit?: number; p_offset?: number };
         Returns: {
